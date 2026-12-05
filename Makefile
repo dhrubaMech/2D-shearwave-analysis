@@ -42,12 +42,18 @@ define NL
 endef
 
 # Where the virtual environment lives. Override on the command line with VENV=<folder>.
-# Linux: ~/.venvs/sws2D, on the local disk, because venv needs symlinks and external exFAT drives do not have them.
-# Windows: .venv in the project folder.
+# Project on a removable drive (Linux: under /media or /run/media): ~/.venvs/sws2D, because external drives
+#   often cannot hold the symlinks a venv needs.
+# Otherwise: .venv in the project folder.
 ifeq ($(OS),Windows_NT)
   VENV ?= .venv
 else
-  VENV ?= $(HOME)/.venvs/sws2D
+  REMOVABLE := $(shell case "$(CURDIR)" in /media/*|/run/media/*) echo yes;; esac)
+  ifeq ($(REMOVABLE),yes)
+    VENV ?= $(HOME)/.venvs/sws2D
+  else
+    VENV ?= .venv
+  endif
 endif
 ifeq ($(OS),Windows_NT)
   PYTHON ?= python

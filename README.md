@@ -161,7 +161,7 @@ Rows are never edited or removed by the script, and text you add above or below 
 
 ## Makefile (Linux and Windows)
 
-The `Makefile` needs GNU make (Linux/macOS: preinstalled or `apt install make`; Windows: e.g. `winget install ezwinports.make` or `choco install make`, or use Git Bash) and a system Python 3 only to start `make setup-venv`, which installs uv (if missing), Python 3.12 through uv, and the packages from `requirements.txt`. All other targets use `.venv` only, never the system `pip`/`python`. If the venv is missing they stop and tell you to run `make setup-venv`. On Linux the venv is `~/.venvs/sws2D` (on the local disk, so it works from exFAT USB drives, which cannot hold the symlinks `venv` needs). On Windows it is `.venv` in the project. To use another folder, pass `VENV=<folder>` to every make call.
+The `Makefile` needs GNU make (Linux/macOS: preinstalled or `apt install make`; Windows: e.g. `winget install ezwinports.make` or `choco install make`, or use Git Bash) and a system Python 3 only to start `make setup-venv`, which installs uv (if missing), Python 3.12 through uv, and the packages from `requirements.txt`. All other targets use `.venv` only, never the system `pip`/`python`. If the venv is missing they stop and tell you to run `make setup-venv`. If the project is on a removable drive (Linux: under `/media` or `/run/media`) the venv is `~/.venvs/sws2D`, on the local disk. Otherwise it is `.venv` in the project folder. To use another folder, pass `VENV=<folder>` to every make call.
 
 If an old `.venv` from a failed setup is left in the project folder, delete it: `rm -rf .venv`.
 
