@@ -3,4 +3,4 @@ __pycache__/
 *.pkl
 *.zip
 
-
+scripts\postprocessing\*.txt
