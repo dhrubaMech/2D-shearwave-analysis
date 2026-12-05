@@ -8,7 +8,7 @@ All values in the code are dimensionless. [docs/NON_DIMENSIONALIZATION.md](docs/
 
 ## Quick start
 
-1. Install Python 3 (and GNU make, see [Makefile](#makefile-linux-and-windows)), then create the virtual environment with the packages:
+1. Install GNU make (see [Makefile](#makefile-linux-and-windows)) and any Python 3. Then create the virtual environment. `make setup-venv` installs uv if it is missing, gets Python 3.12 through uv, and installs the packages:
    ```
    make setup-venv
    ```
@@ -161,7 +161,7 @@ Rows are never edited or removed by the script, and text you add above or below 
 
 ## Makefile (Linux and Windows)
 
-The `Makefile` needs GNU make (Linux/macOS: preinstalled or `apt install make`; Windows: e.g. `winget install ezwinports.make` or `choco install make`, or use Git Bash) and a system Python 3 only to create the virtual environment. All other targets use `.venv` only, never the system `pip`/`python`. If the venv is missing they stop and tell you to run `make setup-venv`. On Linux the venv is `~/.venvs/sws2D` (on the local disk, so it works from exFAT USB drives, which cannot hold the symlinks `venv` needs). On Windows it is `.venv` in the project. To use another folder, pass `VENV=<folder>` to every make call.
+The `Makefile` needs GNU make (Linux/macOS: preinstalled or `apt install make`; Windows: e.g. `winget install ezwinports.make` or `choco install make`, or use Git Bash) and a system Python 3 only to start `make setup-venv`, which installs uv (if missing), Python 3.12 through uv, and the packages from `requirements.txt`. All other targets use `.venv` only, never the system `pip`/`python`. If the venv is missing they stop and tell you to run `make setup-venv`. On Linux the venv is `~/.venvs/sws2D` (on the local disk, so it works from exFAT USB drives, which cannot hold the symlinks `venv` needs). On Windows it is `.venv` in the project. To use another folder, pass `VENV=<folder>` to every make call.
 
 If an old `.venv` from a failed setup is left in the project folder, delete it: `rm -rf .venv`.
 

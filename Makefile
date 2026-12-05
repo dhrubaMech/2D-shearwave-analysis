@@ -89,7 +89,7 @@ ANALYZE := scripts/postprocessing/analyzeSWV.py
 .PHONY: help setup-venv clean-venv run kymograph calc-swv update-swv-table analyze list visualize
 
 help:
-	@echo make setup-venv          create .venv and install requirements.txt
+	@echo make setup-venv          install uv if missing, create the venv with Python 3.12, install requirements.txt
 	@echo make clean-venv          delete .venv
 	@echo make run                 run the simulations: FREQ=1 PF="0.1 0.2 0.3" ORI=random NSAMP=1 DR=0.0075
 	@echo                          also DT T RHO DRAG KB CONFIG and SET=name=value, see the top of the Makefile
@@ -103,10 +103,7 @@ help:
 
 # the virtual environment is created here and nowhere else
 setup-venv:
-	$(PYTHON) -m venv $(VENV)
-	$(VENV_PY) -m pip install --upgrade pip
-	$(VENV_PY) -m pip install -r requirements.txt
-	$(VENV_PY) -c "open('$(VENV_READY)', 'w').close()"
+	$(PYTHON) scripts/setup_venv.py $(VENV)
 
 $(VENV_READY):
 	@echo The virtual environment is missing. Run: make setup-venv
