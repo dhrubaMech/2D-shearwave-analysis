@@ -41,7 +41,7 @@ define NL
 
 endef
 
-VENV := .venv
+VENV ?= .venv             # set VENV to a folder on a local disk if the project drive cannot hold symlinks (exFAT, NTFS mounts)
 ifeq ($(OS),Windows_NT)
   PYTHON ?= python
   ifneq (,$(filter sh sh.exe bash bash.exe,$(notdir $(SHELL))))
