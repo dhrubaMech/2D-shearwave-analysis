@@ -41,7 +41,14 @@ define NL
 
 endef
 
-VENV ?= .venv             # set VENV to a folder on a local disk if the project drive cannot hold symlinks (exFAT, NTFS mounts)
+# Where the virtual environment lives. Override on the command line with VENV=<folder>.
+# Linux: ~/.venvs/sws2D, on the local disk, because venv needs symlinks and external exFAT drives do not have them.
+# Windows: .venv in the project folder.
+ifeq ($(OS),Windows_NT)
+  VENV ?= .venv
+else
+  VENV ?= $(HOME)/.venvs/sws2D
+endif
 ifeq ($(OS),Windows_NT)
   PYTHON ?= python
   ifneq (,$(filter sh sh.exe bash bash.exe,$(notdir $(SHELL))))

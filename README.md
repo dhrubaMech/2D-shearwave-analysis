@@ -161,15 +161,9 @@ Rows are never edited or removed by the script, and text you add above or below 
 
 ## Makefile (Linux and Windows)
 
-The `Makefile` needs GNU make (Linux/macOS: preinstalled or `apt install make`; Windows: e.g. `winget install ezwinports.make` or `choco install make`, or use Git Bash) and a system Python 3 only to create the virtual environment. All other targets use `.venv` only, never the system `pip`/`python`. If `.venv` is missing they stop and tell you to run `make setup-venv`.
+The `Makefile` needs GNU make (Linux/macOS: preinstalled or `apt install make`; Windows: e.g. `winget install ezwinports.make` or `choco install make`, or use Git Bash) and a system Python 3 only to create the virtual environment. All other targets use `.venv` only, never the system `pip`/`python`. If the venv is missing they stop and tell you to run `make setup-venv`. On Linux the venv is `~/.venvs/sws2D` (on the local disk, so it works from exFAT USB drives, which cannot hold the symlinks `venv` needs). On Windows it is `.venv` in the project. To use another folder, pass `VENV=<folder>` to every make call.
 
-If `make setup-venv` fails with `Operation not permitted` on `lib64` (or any symlink), the project drive does not support symlinks (typical for exFAT USB drives). Put the venv on a local disk instead, once in your shell so every target uses it:
-
-```
-rm -rf .venv                                   # remove the partial venv on the drive
-export VENV=$HOME/.venvs/sws2D                 # any folder on a local disk
-make setup-venv
-```
+If an old `.venv` from a failed setup is left in the project folder, delete it: `rm -rf .venv`.
 
 make cannot take `-sweep pf 0.1 0.2` or `freq 1`, so settings are given as `NAME=value`, and a list is written in quotes:
 
