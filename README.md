@@ -132,4 +132,3 @@ python scripts/visualize.py --all --save                 # write PNGs to <run>/I
 Add `--zoom` to zoom in on the push region, and `--config NAME` to search another config's `resultsDir`. Run `python scripts/visualize.py` with no flags for the full list. For a quick look at a single network file, `scripts/plot_network.py "<path to NetworkDataSample0.pkl>"` still works.
 
 To convert positions, times, velocities and forces to physical units, see [docs/NON_DIMENSIONALIZATION.md](docs/NON_DIMENSIONALIZATION.md). `simulation/units.py` does the same conversions in code, e.g. `units.velocityScale(ks)` gives the m/s for one code velocity unit.
-
