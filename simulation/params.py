@@ -22,7 +22,7 @@ def buildSimParams(cfg, ks):
     stepsPerPeriod = int(round(cfg.T/cfg.dt))
     return {
         "ks"           : ks,
-        "kb"           : units.bendingRatio()*ks,           # bending rigidity EI (per-hinge constant is kb/hinge length)
+        "kb"           : cfg.kbFactor*ks,                   # bending rigidity EI (per-hinge constant is kb/hinge length)
         "epm"          : cfg.epm,
         "drag"         : cfg.drag,
         "Nt"           : int(round(2*cfg.fcycle*cfg.T/cfg.dt)),   # total number of steps

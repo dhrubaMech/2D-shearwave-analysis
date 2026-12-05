@@ -4,6 +4,8 @@ import matplotlib.pyplot as plt
 from .splitSample import cutSample
 from .fiberDiscretize import fiberDiscretize
 
+trapezoid = getattr(np, "trapezoid", None) or np.trapz     # np.trapz was removed in NumPy 2; np.trapezoid does not exist before it
+
 
 def generateNetwork(Domain,L,W,l0,th0,thw,Lfib,dr,crossLinkDens,scale,lmin,fiberGen="isotropic"):
     # fiberGen: "isotropic" -> dropFibersIsotropic (fibers centred in a disk around the sample, no clipping)
@@ -261,7 +263,7 @@ def getPDF_old(th0,thw):
     th0 = th0+np.pi
     ths = np.linspace(0,2*np.pi,100)
     pdf = 1.0/np.sqrt(2*np.pi*thw*thw)*np.exp(-(ths-np.pi)*(ths-np.pi)/(2*thw*thw))
-    pdf = pdf/np.trapz(pdf,ths)
+    pdf = pdf/trapezoid(pdf,ths)
 
     thsdiff =  ths-th0
     meanloc = np.where(thsdiff>=0)[0][0]
@@ -276,7 +278,7 @@ def getPDF(th0,thw):
     # gaussian
     ths = np.linspace(-np.pi/2,np.pi/2,500)
     pdf = 1.0/np.sqrt(2*np.pi*thw*thw)*np.exp(-ths*ths/(2*thw*thw))
-    pdf = pdf/np.trapz(pdf,ths)
+    pdf = pdf/trapezoid(pdf,ths)
 
     # pdf
     halfL = int(len(ths)/2)

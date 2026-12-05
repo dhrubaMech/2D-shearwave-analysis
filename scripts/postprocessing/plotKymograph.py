@@ -1,6 +1,10 @@
 """
 Kymograph of the x displacement, averaged over a strip through the push centre, against y and time.
 
+NOTE: superseded by analyzeSWV.py (same kymograph, plus the speed fit, a swv.json and the results table). This script
+builds the run paths by hand and only knows the old folder layout (no kb or settings hash in the path), so it does not
+find runs saved by the current run.py. Kept for reference.
+
     python scripts/postprocessing/plotKymograph.py
 
 Reads saved runs from resultsDir in configs/default.py. Set the frequency, pf, orientation, samples and

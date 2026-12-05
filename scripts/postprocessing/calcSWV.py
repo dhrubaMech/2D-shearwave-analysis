@@ -91,12 +91,14 @@ def load_kymographs(path: Path) -> list[dict]:
     for rec in records:
         data = np.nan_to_num(np.asarray(rec["avgDisp"], dtype=float))
         xtime = np.asarray(rec["xtime"], dtype=float)
+        L = float(rec.get("L", cfg.L))      # sample length; older files do not store it
         out.append({
             "dr": rec["dr"], "Nsamp": rec["Nsamp"], "ks": rec["ks"], "T": rec["T"],
             "spongeWidth": rec.get("spongeWidth") or 0.0,
             "data": data,
             "frameDt": float(xtime[1] - xtime[0]),
-            "binsize": cfg.L / data.shape[0],
+            "L": L,
+            "binsize": L / data.shape[0],
         })
     return out
 
@@ -497,7 +499,7 @@ def estimate(
     }
 
 
-def reflection_windows(result: dict, binsize: float, frameDt: float, kept_rows: np.ndarray, n_time: int) -> np.ndarray | None:
+def reflection_windows(result: dict, binsize: float, frameDt: float, kept_rows: np.ndarray, n_time: int, L: float) -> np.ndarray | None:
     """Reflection-free length (in samples) of every kept row.
 
     A front leaving the focus at t = 0 reaches the end on its side (distance
@@ -513,7 +515,7 @@ def reflection_windows(result: dict, binsize: float, frameDt: float, kept_rows: 
     z0 = result["focus_z"]
     z = (kept_rows + 0.5) * binsize
     d = np.abs(z - z0)
-    d_end = np.where(kept_rows < result["focus_index"], z0, cfg.L - z0)
+    d_end = np.where(kept_rows < result["focus_index"], z0, L - z0)
     t_back = (2.0 * d_end - d) / c
     return np.clip(np.floor(t_back / frameDt).astype(int), 0, n_time)
 
@@ -533,10 +535,11 @@ def apply_windows(data: np.ndarray, n_valid: np.ndarray) -> np.ndarray:
 def analyze(record: dict) -> dict:
     """Drop the end rows, fit once, window each row before its first reflection, and fit again."""
     data_all = record["data"] ; binsize = record["binsize"] ; frameDt = record["frameDt"]
+    L = record["L"]
     notes = []
     edge = max(EDGE_EXCLUDE, record["spongeWidth"])
     z = (np.arange(data_all.shape[0]) + 0.5) * binsize
-    keep = (z > edge) & (z < cfg.L - edge)
+    keep = (z > edge) & (z < L - edge)
     indices = np.arange(data_all.shape[0])[keep]
     data = data_all[keep]
     notes.append(f"rows within {edge:.3g} of each end left out ({int((~keep).sum())} rows)")
@@ -545,7 +548,7 @@ def analyze(record: dict) -> dict:
     n_valid = None
     fitted = data
     if CUT_AT_REFLECTION and result["branches"]:
-        n_valid = reflection_windows(result, binsize, frameDt, indices, data.shape[1])
+        n_valid = reflection_windows(result, binsize, frameDt, indices, data.shape[1], L)
         if n_valid is None or int(n_valid.min()) >= data.shape[1]:
             n_valid = None
             notes.append("no reflection reaches the fitted rows within the record")
@@ -727,7 +730,7 @@ def plot_results(panels: list[dict], path: Path) -> None:
 
     for ax, panel in zip(axes[:, 0], panels):
         record = panel["record"] ; analysis = panel["analysis"] ; result = analysis["result"]
-        data = record["data"] ; ks = record["ks"] ; frameDt = record["frameDt"]
+        data = record["data"] ; ks = record["ks"] ; frameDt = record["frameDt"] ; L = record["L"]
         time_us = nd_to_us(np.arange(data.shape[1]) * frameDt, ks)
         vlim = float(np.percentile(np.abs(data), 99.5))
         if vlim <= 0.0:
@@ -739,7 +742,7 @@ def plot_results(panels: list[dict], path: Path) -> None:
             cmap="RdBu_r",
             vmin=-vlim,
             vmax=vlim,
-            extent=[float(time_us[0]), float(time_us[-1]), 0.0, cfg.L],
+            extent=[float(time_us[0]), float(time_us[-1]), 0.0, L],
         )
         for branch in result["branches"].values():
             _draw_branch(ax, analysis["fitted"], branch, frameDt, ks)
@@ -747,13 +750,13 @@ def plot_results(panels: list[dict], path: Path) -> None:
             ax.axhline(result["focus_z"], color="0.4", linewidth=0.6, linestyle="--")
         " rows left out at both ends, and the reflection cut "
         ax.axhspan(0.0, analysis["edge"], color="0.85", alpha=0.6, lw=0)
-        ax.axhspan(cfg.L - analysis["edge"], cfg.L, color="0.85", alpha=0.6, lw=0)
+        ax.axhspan(L - analysis["edge"], L, color="0.85", alpha=0.6, lw=0)
         if analysis["n_valid"] is not None:
             z_rows = (analysis["indices"] + 0.5) * record["binsize"]
             t_rows = nd_to_us(analysis["n_valid"] * frameDt, ks)
             for side in (analysis["indices"] < result["focus_index"], analysis["indices"] >= result["focus_index"]):
                 ax.plot(t_rows[side], z_rows[side], color="k", linewidth=0.9, linestyle=":")
-        ax.set_ylim(0.0, cfg.L)
+        ax.set_ylim(0.0, L)
         ax.set_xlim(float(time_us[0]), float(time_us[-1]))
         ax.set_ylabel(r"$\tilde{z}$")
         fMHz = units.frequencyFromKs(ks, record["T"]) / 1e6

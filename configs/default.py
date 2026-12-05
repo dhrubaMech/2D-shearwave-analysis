@@ -8,6 +8,7 @@ docs/NON_DIMENSIONALIZATION.md explains how each value maps to a physical one.
 To make a variant (e.g. a mesh study), don't copy this whole file: see configs/mesh_convergence.py.
 """
 import numpy as np
+from simulation import units
 
 
 # ---------------- What to simulate ----------------
@@ -40,6 +41,8 @@ thwAligned  = np.pi/20                  # spread of fiber angles for an aligned 
 # ---------------- Fiber material ----------------
 epm      = 10.0                         # FENE strain limit: springs stiffen sharply near this strain
 kcFactor = 1.0                          # crosslink stiffness kc = kcFactor*Ks/drRef
+kbFactor = units.bendingRatio()         # bending rigidity kb = kbFactor*Ks (EI). Default from the fibril geometry, see simulation/units.py;
+                                        # to change kb, set a number here. It appears in the run folder name, so runs never overwrite each other
 rho      = 10.0                          # fiber mass per length; 1 by the choice of units, don't change
 drag     = 0.05                         # damping rate; 0 = dry network (no surrounding fluid)
 

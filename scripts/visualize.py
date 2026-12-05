@@ -62,6 +62,7 @@ UM = r"$\mu$m"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from simulation import units
+from simulation import runs as runLayout            # not "runs": the main block uses that name for its list of folders
 
 VIEWS     = ["network", "arf", "force", "waveform", "crosslinks", "sponge"]
 SELECTORS = ["pf", "orientation", "dr", "sample", "ks"]   # folder name prefixes, e.g. "dr 0.005"
@@ -82,12 +83,11 @@ def findRuns(resultsDir):
     return sorted(runs)
 
 def runLabels(runDir):
-    " {'pf': '0.2', 'orientation': 'random', 'dr': '0.005', 'sample': '0', 'ks': '0.9615'} from the folder names "
-    labels = {}
-    for part in os.path.normpath(runDir).split(os.sep):
-        for key in SELECTORS:
-            if part.startswith(key + " "):
-                labels[key] = part[len(key)+1:]
+    " {'pf': '0.2', 'orientation': 'random', 'dr': '0.005', 'sample': '0', 'ks': '0.9615'}, read with simulation/runs.py "
+    info = runLayout.readRun(runDir)
+    labels = {key: str(info[key]) for key in SELECTORS if info[key] is not None}
+    if info["ks"] is not None:
+        labels["ks"] = str(round(info["ks"], 4))        # as in the folder name
     return labels
 
 def sameValue(have, want):

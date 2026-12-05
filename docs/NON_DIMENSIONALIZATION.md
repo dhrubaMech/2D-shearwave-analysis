@@ -235,5 +235,5 @@ Mass, stiffness, damping and force:
 | `f0` (ARF load per length) | `Ks · 0.0125 / drRef` (`f0Factor = 0.0125`) | `f0 · F_c / L_c`, e.g. 6.41 × 1.63 = 10.5 N/m at 1 MHz |
 
 Notes:
-- With these values, `I / (A · L_c²) = d² / (16 · L_c²) = 1 × 10⁻⁶`. So `kb = 1e-6 · ks` is the correct bending rigidity `EI`; the code computes it in `simulation/params.py` from `units.bendingRatio()`. The per-hinge constant must then be `kb / ℓ_hinge`.
+- With these values, `I / (A · L_c²) = d² / (16 · L_c²) = 1 × 10⁻⁶`. So `kb = 1e-6 · ks` is the correct bending rigidity `EI`; the code computes it in `simulation/params.py` as `kbFactor · Ks`, where `kbFactor` is a config setting that defaults to `units.bendingRatio()`. The per-hinge constant must then be `kb / ℓ_hinge`. (Note: `units.bendingRatio()` currently returns `d² / (30 · L_c²)`, about 5.3 × 10⁻⁷, not the `d² / (16 · L_c²)` written above; the `/16` version is commented out in `units.py`.)
 - Results convert back with `c_s = c~_s · L_c / T_c` and `λ = λ~ · L_c`. The dimensionless wavelength is `λ~ = c~_s · T = 10 · c~_s`.

@@ -8,15 +8,17 @@ All values in the code are dimensionless. [docs/NON_DIMENSIONALIZATION.md](docs/
 
 ## Quick start
 
-1. Install Python 3, then the packages:
+1. Install Python 3 (and GNU make, see [Makefile](#makefile-linux-and-windows)), then create the virtual environment with the packages:
    ```
-   pip install -r requirements.txt
+   make setup-venv
    ```
+   (Without make: `python -m venv .venv`, then `.venv/bin/pip install -r requirements.txt`, or `.venv\Scripts\pip` on Windows.)
 2. Open `configs/default.py` and set what you want to simulate. Every setting has a comment explaining it.
 3. From the `sws2D` folder, run:
    ```
-   python run.py
+   make run
    ```
+   or, without make, `python run.py` inside the virtual environment.
 
 Before the slow part starts, `run.py` checks the settings and stops with a clear message if something is wrong. It also estimates whether the time step is small enough for the generated network.
 
@@ -27,14 +29,16 @@ Before the slow part starts, `run.py` checks the settings and stops with a clear
 ```
 sws2D/
 ├── run.py              <- start here: runs the simulations
+├── Makefile            <- make setup-venv / run / kymograph / calc-swv / update-swv-table ...
 ├── configs/            <- settings: the only place you normally edit
 │   ├── default.py
 │   └── mesh_convergence.py
 ├── simulation/         <- the simulation code itself
-├── scripts/            <- tools for saved results, e.g. visualize.py for debug plots
+├── scripts/            <- tools for saved results: visualize.py (debug plots), postprocessing/ (wave speed)
 ├── docs/               <- background documents
 ├── legacy/             <- the old main.py, kept for reference
-└── results/            <- output (created on the first run)
+├── results/            <- simulation output (created on the first run)
+└── analysis/           <- post-processing output: one folder per case, and SWV_RESULTS.md (created by analyzeSWV.py)
 ```
 
 As a new user you only need `run.py` and `configs/`. The `simulation/` folder contains:
@@ -47,6 +51,7 @@ As a new user you only need `run.py` and `configs/`. The `simulation/` folder co
 | `geomProps.py` | Geometry helpers: segment lengths, boundary nodes, fiber crossings |
 | `constitutiveModel.py` | The solver: stretching, bending and crosslink forces, drag, absorbing edges and the push |
 | `params.py` | Turns config settings into solver inputs (e.g. `kb`, `kc` and `f0` from `Ks`) |
+| `runs.py` | Where each run is saved (the folder layout), the `params.json` of a run, and finding saved runs again |
 | `units.py` | Characteristic values and conversions: frequency ↔ `Ks`, code units ↔ physical units |
 | `checks.py` | Setting checks and the time step estimate |
 
@@ -72,6 +77,7 @@ The settings you'll change most often:
 | `Nsamp` | Number of random networks. Sample `i` always uses random seed `i`, so it is repeatable |
 | `dr`, `dt` | Node spacing and time step. A finer `dr` needs a smaller `dt` |
 | `drag` | Damping. 0 means a dry network |
+| `kbFactor` | Bending rigidity `kb = kbFactor · Ks`. Defaults to `units.bendingRatio()`; set a number here to change it. It is part of the run folder name |
 | `arfWaveform` | `"sin"` (push and pull) or `"arf"` (push only, oscillating at twice the frequency) |
 | `csRatio` | **Assumed** shear wave speed ratio, used to size the absorbing edges. Replace it with your measured value |
 
@@ -90,14 +96,23 @@ The settings you'll change most often:
 
 ## Output
 
-Each run writes to its own folder:
+Each run (one network sample at one frequency) writes to its own folder:
 
 ```
-results/<study>/pf <density>/orientation <angle>/dr <dr>/sample <n>/ks <Ks>/
+<resultsDir>/<run name>/sample <n>/
 ```
+
+The run name lists the parameters with their values on one line, for example:
+
+```
+f1MHz_pf0.075_orirandom_Lfib100000_dr0.0075_rho10_drag0.05_kb5.333e-07_kc1_push0.01_epm10_T10_dt0.0001_cyc3_cs0.005_L2_W1_640e7eb5
+```
+
+It starts with the sweep variables (frequency, crosslink density `pf`, orientation, `Lfib`, `dr`), then `rho`, `drag`, `kb`, `kc`, push strength, `epm`, `T`, `dt`, push cycles, `csRatio`, `L` and `W`. The last token is an 8-character hash of **every other setting** in the config (unit constants, fiber length, sponge and push widths, ...). A file system limits a folder name to 255 characters, so listing all ~30 settings is not possible; the hash covers the ones that are not in the name, and `params.json` lists all of them. Change any setting and the run goes to a new folder; an earlier run is never overwritten by a run with different settings. Running the same settings again rewrites that folder (the run is repeatable: sample `i` always uses seed `i`). The name is built in one place, `simulation/runs.py`; to show another setting in it, add a line to `NAME_FIELDS` there.
 
 | File | Contents |
 |---|---|
+| `params.json` | Everything that defines the run: all config settings, the solver inputs (`kb`, `kc`, `f0`, `dt`, ...), the network size, status (`running` or `complete`) and run time |
 | `NetworkDataSample<n>.pkl` | The starting network: node coordinates, fibers, crosslinks, node and segment lengths, boundary nodes |
 | `FiberData_….pkl` | The network data passed to the solver |
 | `SimParams_….pkl` | Every solver setting used, as a dictionary (e.g. `simParams["dt"]`) |
@@ -106,6 +121,68 @@ results/<study>/pf <density>/orientation <angle>/dr <dr>/sample <n>/ks <Ks>/
 | `Images/T<k>.png` | Picture of frame `k` |
 
 Frame `k` is at code time `k · T / framesPerPeriod`, and frame 0 is the starting state.
+
+Runs saved by older versions (no `params.json`; nested `pf…/dr…/rho…-drag…/sample …/ks …` folders) are still found by the post-processing, which reads their settings from the folder names and the `SimParams` file and marks them `legacy`. Because those folders never recorded `kb`, runs with different `kb` may have overwritten each other there: nothing can be done about that now.
+
+---
+
+## Wave speed and keeping track of results
+
+One script does the post-processing, and a second keeps a running table:
+
+```
+python scripts/postprocessing/analyzeSWV.py                  every case found in resultsDir
+python scripts/postprocessing/analyzeSWV.py --freq 1 --pf 0.2 --drag 0.05      only matching cases
+python scripts/postprocessing/analyzeSWV.py --list           show the cases and stop
+python scripts/postprocessing/analyzeSWV.py --config mesh_convergence          another config's resultsDir
+python scripts/postprocessing/updateSWVTable.py              append new results to the table (analyzeSWV.py already does this)
+```
+
+`analyzeSWV.py` groups the saved runs into **cases**: one setup (all settings, i.e. the hash), crosslink density, orientation, fiber length and `Ks`. The runs of a case at different `dr` become the panels of one kymograph, and all samples found at a `dr` are averaged. For each case it writes `analysis/<case>/`:
+
+| File | Contents |
+|---|---|
+| `swv.json` | Parameters (and the full `settings` and `sim_params` of the runs), the samples used per `dr`, a summary of the averaged displacement, and the shear wave speeds in m/s: down and up branch (cross-correlation, with standard error and R²), slant-stack and crest-tracking values, and their mean |
+| `kymograph.png` | Strip-averaged x displacement against depth and time, one panel per `dr` |
+| `swv_fit.png` | The same with the arrival fits, the excluded edge rows and the first-reflection cut drawn on it |
+| `kymograph_data.npz` | The averaged displacement itself: `yc`, and `dr<dr>_xtime`, `dr<dr>_avgDisp` for each `dr` |
+
+The case folder name carries frequency, `pf`, orientation, `Lfib`, `rho`, `drag`, `kb`, strip width and the hash, so different setups never share a folder. A case whose `swv.json` is newer than all its run files, with the same samples, is skipped (`--force` redoes it). The speed analysis itself is `scripts/postprocessing/calcSWV.py`.
+
+`analysis/SWV_RESULTS.md` has one table row per case and `dr`. Each row ends with a hidden tag made from the case's parameters and its results, which is how the script knows what is already in the table:
+
+- a row already in the table is skipped,
+- a new case is appended,
+- a case already in the table that now gives different numbers (more samples, a re-run, a changed analysis) is appended again and marked "result updated"; the older row stays.
+
+Rows are never edited or removed by the script, and text you add above or below the table is kept. To bring older analyses in, run `analyzeSWV.py --legacy-pkl scripts/postprocessing/pkls/kymograph_*.pkl`. `plotKymograph.py` is the old, hand-edited version of this step and only understands the old folder layout.
+
+---
+
+## Makefile (Linux and Windows)
+
+The `Makefile` needs GNU make (Linux/macOS: preinstalled or `apt install make`; Windows: e.g. `winget install ezwinports.make` or `choco install make`, or use Git Bash) and a system Python 3 only to create the virtual environment. All other targets use `.venv` only, never the system `pip`/`python`. If `.venv` is missing they stop and tell you to run `make setup-venv`.
+
+make cannot take `-sweep pf 0.1 0.2` or `freq 1`, so settings are given as `NAME=value`, and a list is written in quotes:
+
+```
+make setup-venv                        create .venv and install requirements.txt (make clean-venv deletes it)
+make run FREQ=1                        one push frequency, everything else as the defaults at the top of the Makefile
+make run PF="0.1 0.2 0.3"              sweep over the crosslink density
+make run FREQ="0.5 1 2" PF="0.1 0.2"   every combination
+make run DRAG=0.1 NSAMP=3 KB=1e-6      other settings; SET="name=value ..." sets any config setting
+make kymograph                         kymograph.png and kymograph_data.npz only
+make calc-swv                          kymograph, wave speed and swv.json (not the table)
+make update-swv-table                  append new results to analysis/SWV_RESULTS.md
+make analyze                           calc-swv and update-swv-table in one go
+make list                              list the cases found
+make visualize ARGS="--list"           scripts/visualize.py
+make help                              list of targets
+```
+
+Defaults of `make run` (change them in the Makefile or on the command line): `CONFIG=default FREQ=1.0 PF=0.075 ORI=random NSAMP=1 DR=0.0075 DT=1e-4 T=10 RHO=10 DRAG=0.05`; `KB` empty means the config's `kbFactor`. They reach `run.py` as `--set NAME=VALUE` (`python run.py --set frequenciesMHz=1 --set crossLinkDensities=0.1,0.2`), which replaces a config setting for that run only. The settings go into the run folder name and `params.json` as usual, so runs with different values never overwrite each other.
+
+`kymograph`, `calc-swv`, `analyze` and `list` use every run found unless you select some: `FREQ`, `PF`, `ORI`, `DRAG`, `RHO`, `DR`, `HASH` (only when given on the command line, e.g. `make calc-swv FREQ=1 PF="0.1 0.2"`), plus `RESULTS=<folder>`, `OUT=<folder>` and `CONFIG`. `ARGS="..."` passes anything else to the script (`ARGS="--force"`).
 
 ---
 
