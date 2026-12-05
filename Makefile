@@ -48,7 +48,7 @@ endef
 ifeq ($(OS),Windows_NT)
   VENV ?= .venv
 else
-  REMOVABLE := $(shell case "$(CURDIR)" in /media/*|/run/media/*) echo yes;; esac)
+  REMOVABLE := $(shell echo "$(CURDIR)" | grep -Eq '^/media/|^/run/media/' && echo yes)
   ifeq ($(REMOVABLE),yes)
     VENV ?= $(HOME)/.venvs/sws2D
   else
