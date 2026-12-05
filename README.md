@@ -19,6 +19,16 @@ All values in the code are dimensionless. [docs/NON_DIMENSIONALIZATION.md](docs/
    make run
    ```
    or, without make, `python run.py` inside the virtual environment.
+4. Sweep over values (every combination is run):
+   ```
+   make run PF="0.1 0.2 0.3"
+   make run FREQ="0.5 1 2" PF="0.1 0.2"
+   ```
+5. Post-process the saved runs (kymograph, wave speed, table in `analysis/SWV_RESULTS.md`):
+   ```
+   make analyze
+   ```
+   Only some runs: `make analyze FREQ=1 PF=0.2`. Only the kymograph: `make kymograph`. Only the table: `make update-swv-table`.
 
 Before the slow part starts, `run.py` checks the settings and stops with a clear message if something is wrong. It also estimates whether the time step is small enough for the generated network.
 
@@ -54,6 +64,42 @@ As a new user you only need `run.py` and `configs/`. The `simulation/` folder co
 | `runs.py` | Where each run is saved (the folder layout), the `params.json` of a run, and finding saved runs again |
 | `units.py` | Characteristic values and conversions: frequency ↔ `Ks`, code units ↔ physical units |
 | `checks.py` | Setting checks and the time step estimate |
+
+---
+
+## Running simulations with make
+
+`make run` runs `run.py` with the values below. Each has a default at the top of the `Makefile`; give a value on the command line to change it:
+
+```
+make run FREQ=1                        one push frequency
+make run PF="0.1 0.2 0.3"              sweep over crosslink density
+make run FREQ="0.5 1 2" PF="0.1 0.2"   sweep over both: all 6 combinations run in one call
+make run ORI="random 45 90"            random networks and fibers at 45 and 90 degrees
+make run DRAG=0.1 NSAMP=3              one value each for the other settings
+make run SET="lmin=0.02 patchRadius=0.05"   any other setting in configs/<CONFIG>.py
+```
+
+A sweep is a list in quotes, separated by spaces. Only these take a list:
+
+| Variable | Default | Setting | Meaning |
+|---|---|---|---|
+| `FREQ` | `1.0` | `frequenciesMHz` | push frequency in MHz (list) |
+| `PF` | `0.075` | `crossLinkDensities` | fraction of fiber crossings that are crosslinked (list) |
+| `ORI` | `random` | `orientations` | `random` or a mean fiber angle in degrees (list) |
+| `NSAMP` | `1` | `Nsamp` | number of random networks, one value |
+| `DR` | `0.0075` | `dr` | node spacing along fibers, one value |
+| `DT` | `1e-4` | `dt` | time step, one value |
+| `T` | `10` | `T` | push period in code units, one value |
+| `RHO` | `10` | `rho` | fiber mass per length, one value |
+| `DRAG` | `0.05` | `drag` | damping rate, one value |
+| `KB` | config's `kbFactor` | `kbFactor` | bending rigidity factor, `kb = kbFactor*Ks`, one value |
+| `CONFIG` | `default` | | file in `configs/` to start from |
+| `SET` | empty | any | `NAME=VALUE` pairs, space separated, for any other setting |
+
+Only `FREQ`, `PF` and `ORI` sweep. Giving several values to `DR`, `DT`, `T`, `RHO`, `DRAG`, `NSAMP` or `KB` is not supported. Each run writes its values into its folder name and `params.json` (see [Output](#output)), so runs with different values never overwrite each other.
+
+To see the sweep values and the run folders that were produced, look in `results/` (or `make list` for the analysed cases).
 
 ---
 
