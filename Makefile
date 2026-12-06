@@ -90,9 +90,12 @@ flt = $(if $(filter ALL,$(2)),,$(1) $(2))
 analysis = $(foreach p,$(ANA_PF),$(foreach f,$(ANA_FREQ),$(PY) $(1) $(call flt,--pf,$(p)) $(call flt,--freq,$(f)) $(ANA_OTHER)$(NL)))
 
 ANALYZE := scripts/postprocessing/analyzeSWV.py
+# FREQ and PF select the cases of the grid when given on the command line; GRID_ARGS="--cols 2 --per-page 6" for more
+GRID_ARGS ?=
+GRID = $(PY) scripts/postprocessing/kymographGrid.py --dir $(OUT) $(if $(call given,FREQ),--freq $(FREQ)) $(if $(call given,PF),--pf $(PF)) $(GRID_ARGS)
 
 # ---------------------------------------------------------------- targets
-.PHONY: help setup-venv clean-venv run kymograph calc-swv update-swv-table analyze list visualize
+.PHONY: help setup-venv clean-venv run kymograph kymograph-grid calc-swv update-swv-table analyze list visualize
 
 help:
 	@echo make setup-venv          install uv if missing, create the venv with Python 3.12, install requirements.txt
@@ -102,7 +105,8 @@ help:
 	@echo make kymograph           kymograph.png and kymograph_data.npz only, no speed fit
 	@echo make calc-swv            kymograph + wave speed + swv.json for every run found, not yet in the table
 	@echo make update-swv-table    append new results to $(OUT)/SWV_RESULTS.md
-	@echo make analyze             calc-swv and update-swv-table in one go
+	@echo make kymograph-grid      all kymographs in one image, headed params and date: $(OUT)/kymograph_grid.png
+	@echo make analyze             calc-swv, update-swv-table and kymograph-grid in one go
 	@echo make list                list the cases found in the results folder
 	@echo make visualize           scripts/visualize.py, e.g. make visualize ARGS="--list"
 	@echo Select runs for the analysis targets with FREQ PF ORI DRAG RHO DR HASH RESULTS, and pass more with ARGS.
@@ -130,8 +134,12 @@ calc-swv: $(VENV_READY)
 update-swv-table: $(VENV_READY)
 	$(PY) scripts/postprocessing/updateSWVTable.py --dir $(OUT)
 
+kymograph-grid: $(VENV_READY)
+	$(GRID)
+
 analyze: $(VENV_READY)
 	$(call analysis,$(ANALYZE))
+	$(GRID)
 
 list: $(VENV_READY)
 	$(call analysis,$(ANALYZE) --list)
