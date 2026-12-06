@@ -65,9 +65,21 @@ def loadConfig(configName, sets, verbose=True):
     return cfg, sweeps
 
 
+def pickSolver(name):
+    " the solver function for the config setting solver; the GPU one is imported only when asked for "
+    if name == "gpu":
+        from simulation.gpuSolver import runSimulationGPU
+        return runSimulationGPU
+    if name == "cpu":
+        return runSimulationParallel
+    sys.exit(f"solver = {name!r}: use 'cpu' or 'gpu'")
+
+
 def runSample(configName, sets, crossLinkDens, angle, samp):
     " one network sample at every frequency; runs in its own process when --jobs > 1 "
     cfg, _ = loadConfig(configName, sets, verbose=False)
+    solverName = getattr(cfg, "solver", "cpu")
+    runSolver = pickSolver(solverName)
     Ks = ksList(cfg)
     dr = cfg.dr
     th0, thw, Lfib = orientationParams(cfg, angle)
@@ -105,11 +117,11 @@ def runSample(configName, sets, crossLinkDens, angle, samp):
         runs.writeParams(kdir, runs.describe(
             cfg, configName, crossLinkDens, angle, dr, samp, ks, freqMHz, simParams,
             extra={"network": {"nodes": int(len(x0)), "fibers": len(fibers), "crosslinks": int(len(crossLinkedPairs))},
-                   "dt_max_estimate": float(dtMax)}))
+                   "dt_max_estimate": float(dtMax), "solver": solverName}))
 
         " main simulation "
         ti = time.time()
-        vxt, vyt, xst, yst = runSimulationParallel(cfg.L, cfg.W, dr, fiberData, simParams, kdir, imageEvery=getattr(cfg, "imageEvery", 1))
+        vxt, vyt, xst, yst = runSolver(cfg.L, cfg.W, dr, fiberData, simParams, kdir, imageEvery=getattr(cfg, "imageEvery", 1))
         minutes = (time.time()-ti)/60
         print(f"[ Simulation complete for sample {samp} | Time elapsed :", np.round(minutes, 4), "mins ] \n")
 
@@ -144,6 +156,7 @@ if __name__ == "__main__":
         sys.exit(0)
 
     checkConfig(cfg)
+    pickSolver(getattr(cfg, "solver", "cpu"))
     Ks = ksList(cfg)
     for f, ks in zip(cfg.frequenciesMHz, Ks):
         print(f"[ {f} MHz -> Ks = {ks:.4f}, time unit Tc = {units.timeScale(ks):.3g} s ]")

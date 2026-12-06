@@ -1,0 +1,8 @@
+# For solver = "gpu" (simulation/gpuSolver.py), on a machine with an NVIDIA GPU.
+# Pick cu12 or cu13 to match the CUDA version shown by nvidia-smi.
+# numba-cuda 0.30 does not import with numpy 2.4 or newer.
+numpy<2.4
+numba
+scipy
+matplotlib
+numba-cuda[cu12]

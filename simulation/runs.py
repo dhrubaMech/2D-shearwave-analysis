@@ -29,9 +29,9 @@ from .params import orientationParams
 SCHEMA = 1
 
 " config entries left out of the hash: the sweep variables (own token in the run name), the choice of what to run, "
-" and output options that do not change the results "
+" output options that do not change the results, and where it runs (the CPU and GPU solvers give the same results) "
 NOT_HASHED = {"resultsDir", "frequenciesMHz", "crossLinkDensities", "orientations", "Nsamp", "dr",
-              "LfibRandom", "LfibAligned", "thwAligned", "imageEvery"}
+              "LfibRandom", "LfibAligned", "thwAligned", "imageEvery", "solver"}
 
 " order of the old tuple-style SimParams files written by legacy/main.py "
 OLD_SIMPARAMS_ORDER = ["ks", "kb", "epm", "drag", "Nt", "dt", "T", "saveFreq", "f0", "fcycle", "kc", "rho",
