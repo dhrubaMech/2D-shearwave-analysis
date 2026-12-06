@@ -4,12 +4,13 @@ import matplotlib.pyplot as plt
 from numba import jit,njit,vectorize,prange
 
 from matplotlib import figure
+from matplotlib.collections import LineCollection
 #import matplotlib
 #matplotlib.use('Agg')
 
 from .geomProps import calcFibSegmentLength,nodes_wrt_bins
 
-def runSimulationParallel(L,W,dr,fiberData,simParams,sampleFolder):
+def runSimulationParallel(L,W,dr,fiberData,simParams,sampleFolder,imageEvery=1):
     print("\t\t [ sim started | Parallel : ON ]")
     
     x0          = fiberData[0] ; y0                 = fiberData[1] ; fibers             = fiberData[2] ;
@@ -92,18 +93,18 @@ def runSimulationParallel(L,W,dr,fiberData,simParams,sampleFolder):
     " Vectorizing crosslink related variables "
     Ncross = crossLinkedPairs.shape[0]
     crossLinkData = np.zeros((Ncross,5))*np.nan
+    " node -> (fiber, first index in that fiber); a node found in several fibers keeps the last fiber "
+    nodeAt = {}
+    for f,fib in enumerate(fibers):
+        for i in range(len(fib)-1,-1,-1):
+            nodeAt[int(fib[i])] = (f,i)
     for c,cf in enumerate(crossLinkedPairs):
-        p1 = cf[0] ; p2 = cf[1]
+        p1 = int(cf[0]) ; p2 = int(cf[1])
         crossLinkData[c,4] = crossLinksLengths[c]           ## storing crosslinklength
-        for f,fib in enumerate(fibers):
-            if p1 in fib:
-                indx1 = np.where(fib==p1)[0]
-                crossLinkData[c,0] = f                      ## storing fiber index in which the p1 lies
-                crossLinkData[c,1] = indx1[0]               ## storing index of the node inside that fiber
-            if p2 in fib:
-                indx2 = np.where(fib==p2)[0]
-                crossLinkData[c,2] = f                      ## storing fiber index in which the p2 lies
-                crossLinkData[c,3] = indx2[0]               ## storing index of the node inside that fiber
+        if p1 in nodeAt:
+            crossLinkData[c,0],crossLinkData[c,1] = nodeAt[p1]  ## fiber index in which p1 lies, index of the node inside that fiber
+        if p2 in nodeAt:
+            crossLinkData[c,2],crossLinkData[c,3] = nodeAt[p2]  ## same for p2
     if np.sum(np.isnan(crossLinkData)):
         print("Error in crosslink data")
         sys.exit()
@@ -152,14 +153,14 @@ def runSimulationParallel(L,W,dr,fiberData,simParams,sampleFolder):
     def saveFrame(ni,Nsave):
         xtemp,ytemp,vxtemp,vytemp = x,y,vx,vy
 
-        " Saving image "
-        fig = figure.Figure()
-        ax = fig.subplots(1)
-        for f,fib in enumerate(NfibNums):
-            ax.plot(xtemp[fibers[f]],ytemp[fibers[f]],lw=0.2,c="k")
-        ax.axis("equal")
-        fig.savefig(sampleFolder+f"/Images/T{Nsave}.png",dpi=200)
-        plt.close(fig)
+        " Saving image, every imageEvery-th frame (0 = none); all fibers are drawn as one collection "
+        if imageEvery > 0 and Nsave%imageEvery == 0:
+            fig = figure.Figure()
+            ax = fig.subplots(1)
+            ax.add_collection(LineCollection([np.column_stack((xtemp[fib],ytemp[fib])) for fib in fibers],lw=0.2,colors="k"))
+            ax.autoscale_view()
+            ax.axis("equal")
+            fig.savefig(sampleFolder+f"/Images/T{Nsave}.png",dpi=200)
 
         print("Iteration ",ni,"/",Nt,"|",round((ni/Nt)*100,2),f"% completed [ {np.round((time.time()-ti)/60,3)} mins ]")
 
@@ -283,13 +284,18 @@ def maskingPatchAndARFv2(W,L,xn,yn,Nfib,Nps,f0):
         ARF[fi,:]	    = f0*np.exp(-0.5*(dist[fi,:]/(stdev))**2)
     return patchMask,ARF
 
-@njit
+@njit(cache=True)
 def convert2DTo1DFibNodesAndVel(xn,yn,vx,vy,NfibNums):
-    xn_ = np.array([0.0]) ; yn_ = np.array([0.0]) ; vx_ = np.array([0.0]) ; vy_ = np.array([0.0])
+    N = 0
+    for fib in NfibNums:
+        N += fib
+    xn_ = np.empty(N) ; yn_ = np.empty(N) ; vx_ = np.empty(N) ; vy_ = np.empty(N)
+    k = 0
     for f,fib in enumerate(NfibNums):
-        xn_ = np.concatenate((xn_,xn[f,:fib]))
-        yn_ = np.concatenate((yn_,yn[f,:fib]))
-        vx_ = np.concatenate((vx_,vx[f,:fib]))
-        vy_ = np.concatenate((vy_,vy[f,:fib]))
-    return (xn_[1:],yn_[1:],vx_[1:],vy_[1:])
+        xn_[k:k+fib] = xn[f,:fib]
+        yn_[k:k+fib] = yn[f,:fib]
+        vx_[k:k+fib] = vx[f,:fib]
+        vy_[k:k+fib] = vy[f,:fib]
+        k += fib
+    return (xn_,yn_,vx_,vy_)
     
