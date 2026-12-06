@@ -62,6 +62,13 @@ if __name__ == "__main__":
         print(f"[ --set {name} = {getattr(cfg, name)!r} ]")
 
     checkConfig(cfg)
+    solverName = getattr(cfg, "solver", "cpu")
+    if solverName == "gpu":
+        from simulation.gpuSolver import runSimulationGPU as runSolver
+    elif solverName == "cpu":
+        runSolver = runSimulationParallel
+    else:
+        sys.exit(f"solver = {solverName!r}: use 'cpu' or 'gpu'")
     Ks = ksList(cfg)
     for f, ks in zip(cfg.frequenciesMHz, Ks):
         print(f"[ {f} MHz -> Ks = {ks:.4f}, time unit Tc = {units.timeScale(ks):.3g} s ]")
@@ -105,11 +112,11 @@ if __name__ == "__main__":
                     runs.writeParams(kdir, runs.describe(
                         cfg, configName, crossLinkDens, angle, dr, samp, ks, freqMHz, simParams,
                         extra={"network": {"nodes": int(len(x0)), "fibers": len(fibers), "crosslinks": int(len(crossLinkedPairs))},
-                               "dt_max_estimate": float(dtMax)}))
+                               "dt_max_estimate": float(dtMax), "solver": solverName}))
 
                     " main simulation "
                     ti = time.time()
-                    vxt, vyt, xst, yst = runSimulationParallel(cfg.L, cfg.W, dr, fiberData, simParams, kdir)
+                    vxt, vyt, xst, yst = runSolver(cfg.L, cfg.W, dr, fiberData, simParams, kdir)
                     minutes = (time.time()-ti)/60
                     print(f"[ Simulation complete for sample {samp} | Time elapsed :", np.round(minutes, 4), "mins ] \n")
 

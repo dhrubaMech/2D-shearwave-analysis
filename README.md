@@ -127,6 +127,20 @@ The settings you'll change most often:
 | `arfWaveform` | `"sin"` (push and pull) or `"arf"` (push only, oscillating at twice the frequency) |
 | `csRatio` | **Assumed** shear wave speed ratio, used to size the absorbing edges. Replace it with your measured value |
 
+### Running on a GPU
+
+Set `solver = "gpu"` in the config (or `--set solver=gpu`) to run the time stepping on an NVIDIA GPU with `simulation/gpuSolver.py`. It solves the same equations with the same time step in float64, and on a test network its results are bit-identical to the CPU solver. Install the GPU packages first:
+
+```
+pip install -r requirements-gpu.txt
+```
+
+Use a GPU with good float64 speed (A100, H100, V100); GeForce/RTX cards run float64 at 1/32 to 1/64 of their float32 speed. To check a GPU run against a CPU run of the same case (use a different `resultsDir` for one of them, since both land in the same run folder):
+
+```
+python scripts/compareRuns.py "<CPU run folder>/sample 0" "<GPU run folder>/sample 0"
+```
+
 ---
 
 ## Model in brief

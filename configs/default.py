@@ -60,6 +60,7 @@ fcycle      = 3                         # number of push cycles; the run lasts 2
 T               = 10                    # push period in code units (with frequenciesMHz this sets Ks)
 dt              = 1e-4                  # time step; finer dr needs smaller dt (run.py checks this for you)
 framesPerPeriod = 50                    # saved frames per push period; T/dt must be divisible by it
+solver          = "cpu"                 # "cpu" (numba, all cores) or "gpu" (CUDA, needs an NVIDIA GPU and requirements-gpu.txt)
 
 
 # ---------------- Absorbing edges ----------------
