@@ -210,12 +210,20 @@ def swvSummary(analysis, ks):
             "crest_median_m_per_s": float(np.mean(crests)) if crests else None}
 
 def paramsTitle(meta):
-    " the case parameters on two lines, for plot titles "
-    kb = meta.get("kb_factor")
-    first = [rf"$f = {meta['frequency_MHz']:.3g}$ MHz" if meta.get("frequency_MHz") is not None else None,
-             rf"$p_f = {meta['pf']}$", f"{meta['orientation']} network", rf"$L_{{fib}} = {meta['Lfib']}$"]
-    second = [rf"$\rho = {meta['rho']:g}$", rf"drag $= {meta['drag']:g}$",
-              rf"$k_b$ factor $= {kb:.3g}$" if kb is not None else None]
+    " the case parameters on two lines, for plot titles (the run name values; settings of legacy runs are unknown) "
+    def num(v):
+        return f"{v:.3g}" if isinstance(v, (int, float)) else str(v)
+    st = meta.get("settings") or {}
+    def setting(label, key):
+        v = st.get(key, meta.get(key))
+        return f"{label} = {num(v)}" if v is not None else None
+    first = [setting("$f$", "frequency_MHz") + " MHz" if meta.get("frequency_MHz") is not None else None,
+             f"$p_f$ = {meta['pf']}", f"{meta['orientation']} network", f"$L_{{fib}}$ = {meta['Lfib']}",
+             f"$\\rho$ = {num(meta['rho'])}", f"drag = {num(meta['drag'])}",
+             f"$k_b$ = {num(meta['kb_factor'])}" if meta.get("kb_factor") is not None else None]
+    second = [setting("$k_c$", "kcFactor"), setting("push", "f0Factor"), setting("epm", "epm"), setting("$T$", "T"),
+              setting("$dt$", "dt"), setting("cycles", "fcycle"), setting("$c_s$", "csRatio"),
+              setting("$L$", "L"), setting("$W$", "W")]
     return "\n".join(", ".join(p for p in line if p) for line in (first, second))
 
 def plotKymograph(records, meta, path, vmax=None):
@@ -238,10 +246,11 @@ def plotKymograph(records, meta, path, vmax=None):
             for ys in (rec["spongeWidth"], rec["L"] - rec["spongeWidth"]):
                 a.axhline(ys, c="k", lw=0.8, ls="--")                 # edge of the absorbing layers
         a.tick_params(which="both", labelsize=tickFontSize)
-        a.text(0.85, 0.9, r"$\Delta\ell=$" + f" {rec['dr']:g}", ha="center", va="center", fontsize=tickFontSize, transform=a.transAxes)
+        a.text(0.98, 0.9, r"$\Delta\ell=$" + f" {rec['dr']:g}, " + r"$N_{samp}=$" + f" {rec.get('Nsamp', '?')}",
+               ha="right", va="center", fontsize=tickFontSize, transform=a.transAxes)
         a.set_ylabel(r"$\tilde{z}$", fontsize=labelSize)
 
-    ax[0].set_title(paramsTitle(meta), fontsize=11)
+    ax[0].set_title(paramsTitle(meta), fontsize=9)
     ax[-1].set_xlabel(r"$t$ ($\mu$s)", fontsize=labelSize)
     fig.subplots_adjust(right=0.8)
     cax = fig.add_axes([0.85, 0.2, 0.017, 0.55])
