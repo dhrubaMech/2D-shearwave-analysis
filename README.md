@@ -24,7 +24,7 @@ All values in the code are dimensionless. [docs/NON_DIMENSIONALIZATION.md](docs/
    make run PF="0.1 0.2 0.3"
    make run FREQ="0.5 1 2" PF="0.1 0.2"
    ```
-5. Post-process the saved runs (kymograph, wave speed, table in `analysis/SWV_RESULTS.md`):
+5. Post-process the saved runs (kymograph, wave speed, table in `analysis/SWV_RESULTS.md`, grid of all kymographs in `analysis/kymograph_grid.png`):
    ```
    make analyze
    ```
@@ -80,24 +80,24 @@ make run DRAG=0.1 NSAMP=3              one value each for the other settings
 make run SET="lmin=0.02 patchRadius=0.05"   any other setting in configs/<CONFIG>.py
 ```
 
-A sweep is a list in quotes, separated by spaces. Only these take a list:
+A sweep is a list in quotes, separated by spaces. Any of these takes one:
 
 | Variable | Default | Setting | Meaning |
 |---|---|---|---|
 | `FREQ` | `1.0` | `frequenciesMHz` | push frequency in MHz (list) |
 | `PF` | `0.075` | `crossLinkDensities` | fraction of fiber crossings that are crosslinked (list) |
 | `ORI` | `random` | `orientations` | `random` or a mean fiber angle in degrees (list) |
-| `NSAMP` | `1` | `Nsamp` | number of random networks, one value |
-| `DR` | `0.0075` | `dr` | node spacing along fibers, one value |
-| `DT` | `1e-4` | `dt` | time step, one value |
-| `T` | `10` | `T` | push period in code units, one value |
-| `RHO` | `10` | `rho` | fiber mass per length, one value |
-| `DRAG` | `0.05` | `drag` | damping rate, one value |
-| `KB` | config's `kbFactor` | `kbFactor` | bending rigidity factor, `kb = kbFactor*Ks`, one value |
+| `NSAMP` | `1` | `Nsamp` | number of random networks |
+| `DR` | `0.0075` | `dr` | node spacing along fibers |
+| `DT` | `1e-4` | `dt` | time step |
+| `T` | `10` | `T` | push period in code units |
+| `RHO` | `10` | `rho` | fiber mass per length |
+| `DRAG` | `0.05` | `drag` | damping rate |
+| `KB` | config's `kbFactor` | `kbFactor` | bending rigidity factor, `kb = kbFactor*Ks` |
 | `CONFIG` | `default` | | file in `configs/` to start from |
 | `SET` | empty | any | `NAME=VALUE` pairs, space separated, for any other setting |
 
-Only `FREQ`, `PF` and `ORI` sweep. Giving several values to `DR`, `DT`, `T`, `RHO`, `DRAG`, `NSAMP` or `KB` is not supported. Each run writes its values into its folder name and `params.json` (see [Output](#output)), so runs with different values never overwrite each other.
+The other variables sweep too: `make run KB="5e-8 1e-7 5e-7 1e-6"` runs once per value. `FREQ`, `PF` and `ORI` run inside one `run.py` call; the others start one `run.py` call per combination, one after another. Each run writes its values into its folder name and `params.json` (see [Output](#output)), so runs with different values never overwrite each other.
 
 To see the sweep values and the run folders that were produced, look in `results/` (or `make list` for the analysed cases).
 
@@ -223,7 +223,9 @@ make run DRAG=0.1 NSAMP=3 KB=1e-6      other settings; SET="name=value ..." sets
 make kymograph                         kymograph.png and kymograph_data.npz only
 make calc-swv                          kymograph, wave speed and swv.json (not the table)
 make update-swv-table                  append new results to analysis/SWV_RESULTS.md
-make analyze                           calc-swv and update-swv-table in one go
+make kymograph-grid                    all kymographs in one image, each headed "params | date": analysis/kymograph_grid.png
+                                       (FREQ, PF select cases; GRID_ARGS="--cols 2 --per-page 6"; scripts/postprocessing/kymographGrid.py)
+make analyze                           calc-swv, update-swv-table and kymograph-grid in one go
 make list                              list the cases found
 make visualize ARGS="--list"           scripts/visualize.py
 make help                              list of targets
