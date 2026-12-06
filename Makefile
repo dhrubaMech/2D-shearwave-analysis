@@ -23,7 +23,6 @@ RHO     ?= 10             # fiber mass per length
 DRAG    ?= 0.05           # damping rate
 KB      ?=                # bending factor kbFactor; empty = value of the config (units.bendingRatio())
 SET     ?=                # any other setting, e.g. SET="lmin=0.02 patchRadius=0.05" (name=value, space separated)
-JOBS    ?= 1              # samples run at the same time, each in its own process (NSAMP=4 JOBS=4)
 
 # ---------------------------------------------------------------- analysis options
 # FREQ, PF, ORI, DRAG, RHO, DR and HASH select which runs the analysis targets use, but only when given
@@ -103,7 +102,6 @@ help:
 	@echo make clean-venv          delete .venv
 	@echo make run                 run the simulations: FREQ=1 PF="0.1 0.2 0.3" ORI=random NSAMP=1 DR=0.0075
 	@echo                          also DT T RHO DRAG KB CONFIG and SET=name=value, see the top of the Makefile
-	@echo                          JOBS=4 runs 4 samples at the same time, e.g. make run NSAMP=4 JOBS=4
 	@echo make kymograph           kymograph.png and kymograph_data.npz only, no speed fit
 	@echo make calc-swv            kymograph + wave speed + swv.json for every run found, not yet in the table
 	@echo make update-swv-table    append new results to $(OUT)/SWV_RESULTS.md
@@ -125,7 +123,7 @@ clean-venv:
 	$(PYTHON) -c "import shutil; shutil.rmtree('$(VENV)', ignore_errors=True)"
 
 run: $(VENV_READY)
-	$(PY) run.py $(CONFIG) $(RUN_ARGS) --jobs $(strip $(JOBS)) $(ARGS)
+	$(PY) run.py $(CONFIG) $(RUN_ARGS) $(ARGS)
 
 kymograph: $(VENV_READY)
 	$(call analysis,$(ANALYZE) --kymograph-only)
