@@ -137,6 +137,7 @@ The settings you'll change most often:
 - **Push:** a Gaussian patch at the sample centre, applied for `fcycle` periods.
 - **Edges:** absorbing layers on all four sides, so waves don't reflect back into the sample.
 - **Damping:** a uniform drag rate, `drag`.
+- **Solver:** symplectic Euler, compiled with numba. The nodes of all fibers are stored one after another (no padding), and the steps between two saved frames run in one compiled call. Each force is summed in a fixed order, so a run is bit-identical to the earlier padded version (check with `scripts/compareRuns.py`).
 
 ---
 
