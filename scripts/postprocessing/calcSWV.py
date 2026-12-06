@@ -718,7 +718,7 @@ def _draw_branch(ax: plt.Axes, data: np.ndarray, branch: dict, frameDt: float, k
     ax.plot(t_line, z_line, color="limegreen", linewidth=1.6, zorder=4)
 
 
-def plot_results(panels: list[dict], path: Path) -> None:
+def plot_results(panels: list[dict], path: Path, params: str | None = None) -> None:
     fig, axes = plt.subplots(
         len(panels),
         1,
@@ -761,6 +761,8 @@ def plot_results(panels: list[dict], path: Path) -> None:
         ax.set_ylabel(r"$\tilde{z}$")
         fMHz = units.frequencyFromKs(ks, record["T"]) / 1e6
         title = rf"$\Delta\ell = {record['dr']:g}$,  $f = {fMHz:.3g}$ MHz,  $N_{{samp}} = {record['Nsamp']}$"
+        if params:
+            title = params + "\n" + rf"$\Delta\ell = {record['dr']:g}$,  $N_{{samp}} = {record['Nsamp']}$"
         ax.set_title(title + "\n" + _caption(result, ks), fontsize=10)
         colorbar = fig.colorbar(image, ax=ax, fraction=0.046, pad=0.04)
         colorbar.set_label(r"$\langle \tilde{\delta}_x \rangle$")
