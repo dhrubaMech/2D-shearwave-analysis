@@ -209,6 +209,15 @@ def swvSummary(analysis, ks):
             "mean_se_m_per_s": float(0.5*np.sqrt(np.sum(np.square(ses)))) if speeds else None,
             "crest_median_m_per_s": float(np.mean(crests)) if crests else None}
 
+def paramsTitle(meta):
+    " one line with the case parameters, for plot titles "
+    kb = meta.get("kb_factor")
+    parts = [rf"$f = {meta['frequency_MHz']:.3g}$ MHz" if meta.get("frequency_MHz") is not None else None,
+             rf"$p_f = {meta['pf']}$", rf"$\rho = {meta['rho']:g}$", rf"drag $= {meta['drag']:g}$",
+             rf"$k_b$ factor $= {kb:.3g}$" if kb is not None else None,
+             f"{meta['orientation']} network", rf"$L_{{fib}} = {meta['Lfib']}$"]
+    return ", ".join(p for p in parts if p)
+
 def plotKymograph(records, meta, path, vmax=None):
     " one panel per dr: strip-averaged x displacement against time (us) and depth "
     if vmax is None:
@@ -232,7 +241,7 @@ def plotKymograph(records, meta, path, vmax=None):
         a.text(0.85, 0.9, r"$\Delta\ell=$" + f" {rec['dr']:g}", ha="center", va="center", fontsize=tickFontSize, transform=a.transAxes)
         a.set_ylabel(r"$\tilde{z}$", fontsize=labelSize)
 
-    ax[0].set_title(rf"$p_f$ = {meta['pf']} ; $f$ = {meta['frequency_MHz']:.3g} MHz ; {meta['orientation']} network", fontsize=labelSize)
+    ax[0].set_title(paramsTitle(meta), fontsize=tickFontSize)
     ax[-1].set_xlabel(r"$t$ ($\mu$s)", fontsize=labelSize)
     fig.subplots_adjust(right=0.8)
     cax = fig.add_axes([0.85, 0.2, 0.017, 0.55])
@@ -286,7 +295,7 @@ def analyzeRecords(records, meta, outRoot, vmax, source, resultsDir=None):
             "swv": swvSummary(analysis, rec["ks"])})
 
     usedVmax = writeKymographFiles(records, meta, outDir, vmax)
-    calcSWV.plot_results(panels, os.path.join(outDir, "swv_fit.png"))
+    calcSWV.plot_results(panels, os.path.join(outDir, "swv_fit.png"), paramsTitle(meta))
 
     doc = {"schema": SCHEMA, "analyzed_at": runs.now(), "case_id": caseId, "source": source, "results_dir": resultsDir,
            "parameters": meta,
