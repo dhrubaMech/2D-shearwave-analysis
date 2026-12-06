@@ -101,6 +101,16 @@ Only `FREQ`, `PF` and `ORI` sweep. Giving several values to `DR`, `DT`, `T`, `RH
 
 To see the sweep values and the run folders that were produced, look in `results/` (or `make list` for the analysed cases).
 
+### Running several samples at once
+
+`JOBS` (or `python run.py --jobs N`) runs that many samples at the same time, each in its own process, and shares the cores between them. Each sample gives exactly the same result as when it runs alone.
+
+```
+make run NSAMP=4 JOBS=4
+```
+
+A single run does not use all cores well, so several samples at once finish sooner in total than one after another. Set `imageEvery` in the config to save a network PNG only every few frames (0 = none); the data are saved at every frame either way.
+
 ---
 
 ## Configs

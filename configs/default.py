@@ -60,6 +60,7 @@ fcycle      = 3                         # number of push cycles; the run lasts 2
 T               = 10                    # push period in code units (with frequenciesMHz this sets Ks)
 dt              = 1e-4                  # time step; finer dr needs smaller dt (run.py checks this for you)
 framesPerPeriod = 50                    # saved frames per push period; T/dt must be divisible by it
+imageEvery      = 1                     # PNG of the network every imageEvery-th saved frame (0 = no images); data are saved at every frame
 
 
 # ---------------- Absorbing edges ----------------
