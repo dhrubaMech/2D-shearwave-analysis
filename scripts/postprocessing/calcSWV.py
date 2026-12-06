@@ -762,8 +762,8 @@ def plot_results(panels: list[dict], path: Path, params: str | None = None) -> N
         fMHz = units.frequencyFromKs(ks, record["T"]) / 1e6
         title = rf"$\Delta\ell = {record['dr']:g}$,  $f = {fMHz:.3g}$ MHz,  $N_{{samp}} = {record['Nsamp']}$"
         if params:
-            title = params + "\n" + rf"$\Delta\ell = {record['dr']:g}$,  $N_{{samp}} = {record['Nsamp']}$"
-        ax.set_title(title + "\n" + _caption(result, ks), fontsize=10)
+            title = params + rf", $\Delta\ell = {record['dr']:g}$, $N_{{samp}} = {record['Nsamp']}$"
+        ax.set_title(title + "\n" + _caption(result, ks), fontsize=9)
         colorbar = fig.colorbar(image, ax=ax, fraction=0.046, pad=0.04)
         colorbar.set_label(r"$\langle \tilde{\delta}_x \rangle$")
     axes[-1, 0].set_xlabel(r"$t$ ($\mu$s)")
