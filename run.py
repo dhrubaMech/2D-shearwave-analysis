@@ -7,7 +7,8 @@ Runs the shear wave simulations described by a config file.
     python run.py --set Nsamp=4 --jobs 4      runs 4 samples at the same time, each in its own process
 
 --set NAME=VALUE replaces a config setting for this run only. A setting that is a list in the config takes a comma
-separated list (1,2 or random,45); any other takes one value. Settings derived from others in the config file
+separated list (1,2 or random,45). Any other setting takes one value; given a comma separated list (--set drag=0.05,0.1)
+it is swept: run.py runs once for every combination of the swept values. Settings derived from others in the config file
 (lmin from drRef, arfSigma from patchRadius) are not recomputed, so set those too if you change their source.
 The Makefile ("make run") uses this.
 
@@ -17,7 +18,7 @@ The run name lists the parameters with their values on one line (f1MHz_pf0.075_o
 and ends in a hash of all other settings, so a run with different settings never lands in (and overwrites) the folder
 of an earlier one. params.json in each folder records all settings. See simulation/runs.py.
 """
-import sys, os, time, importlib, ast, argparse
+import sys, os, time, importlib, ast, argparse, itertools, subprocess
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import numpy as np
 import pickle as pkl
@@ -48,21 +49,25 @@ def parseValue(text, current):
 
 
 def loadConfig(configName, sets, verbose=True):
-    " the config module with the --set replacements applied "
+    " the config module with the --set replacements applied, and the settings to sweep "
     cfg = importlib.import_module(f"configs.{configName}")
+    sweeps = {}                      # settings that are one value in the config but were given several (a,b,c)
     for item in sets:
         name, sep, text = item.partition("=")
         if not sep or not hasattr(cfg, name):
             sys.exit(f"--set {item}: expected NAME=VALUE with NAME a setting in configs/{configName}.py")
+        if not isinstance(getattr(cfg, name), (list, tuple)) and "," in text:
+            sweeps[name] = [t for t in text.split(",") if t != ""]
+            continue
         setattr(cfg, name, parseValue(text, getattr(cfg, name)))
         if verbose:
             print(f"[ --set {name} = {getattr(cfg, name)!r} ]")
-    return cfg
+    return cfg, sweeps
 
 
 def runSample(configName, sets, crossLinkDens, angle, samp):
     " one network sample at every frequency; runs in its own process when --jobs > 1 "
-    cfg = loadConfig(configName, sets, verbose=False)
+    cfg, _ = loadConfig(configName, sets, verbose=False)
     Ks = ksList(cfg)
     dr = cfg.dr
     th0, thw, Lfib = orientationParams(cfg, angle)
@@ -123,7 +128,20 @@ if __name__ == "__main__":
 
     configName = args.config
     print(f"[ config: configs/{configName}.py ]")
-    cfg = loadConfig(configName, args.set)
+    cfg, sweeps = loadConfig(configName, args.set)
+
+    if sweeps:
+        " one run.py call for every combination of the swept values, each with one value of each "
+        plain = [item for item in args.set if item.partition("=")[0] not in sweeps]
+        combos = list(itertools.product(*sweeps.values()))
+        for i, combo in enumerate(combos, 1):
+            pairs = [f"{n}={v}" for n, v in zip(sweeps, combo)]
+            print(f"\n[ sweep {i}/{len(combos)}: {' '.join(pairs)} ]")
+            cmd = [sys.executable, os.path.abspath(__file__), configName, "--jobs", str(args.jobs)]
+            for item in plain + pairs:
+                cmd += ["--set", item]
+            subprocess.run(cmd, check=True)
+        sys.exit(0)
 
     checkConfig(cfg)
     Ks = ksList(cfg)

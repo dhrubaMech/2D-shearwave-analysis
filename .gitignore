@@ -4,6 +4,7 @@ __pycache__/
 *.pkl
 *.zip
 
+## exclude dirs
 graphify-out/
-
 scripts\postprocessing\*.txt
+analysis/
